@@ -1,4 +1,3 @@
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Scanner;
@@ -13,6 +12,7 @@ public class Main {
         System.out.println("   PURDUE DINING FOOD FILTER");
         System.out.println("================================");
 
+        // Let users choose a dining hall instead of always using Earhart.
         System.out.println("\nSELECT A DINING HALL");
         System.out.println("====================");
         System.out.println("1. Earhart");
@@ -26,6 +26,7 @@ public class Main {
 
         String location;
 
+        // Convert the user's numerical selection into the API location name.
         if (choice == 1) {
             location = "Earhart";
         } else if (choice == 2) {
@@ -37,6 +38,7 @@ public class Main {
         } else if (choice == 5) {
             location = "Windsor";
         } else {
+            // Stop before making an API request if the selection is invalid.
             System.out.println("Invalid dining hall selection.");
             scanner.close();
             return;
@@ -44,6 +46,7 @@ public class Main {
 
         System.out.println("\nFetching " + location + " dining menu...");
 
+        // Use today's date so the application retrieves the current menu.
         String menuJson = MenuFetcher.fetchMenu(
                 location, LocalDate.now());
 
@@ -53,6 +56,7 @@ public class Main {
             return;
         }
 
+        // Convert the menu response into individual menu item objects.
         ArrayList<MenuParser.MenuItemData> menuItems =
                 MenuParser.parseMenu(menuJson);
 
@@ -63,6 +67,7 @@ public class Main {
 
         System.out.println("\nRetrieving nutrition information...");
 
+        // Only request nutrition data for items that have it available.
         for (MenuParser.MenuItemData item : menuItems) {
 
             if (item.isNutritionReady()) {
@@ -75,6 +80,7 @@ public class Main {
                     FoodItem food =
                             MenuParser.parseNutrition(nutritionJson);
 
+                    // Exclude items when their required nutrition values are missing.
                     if (food != null) {
                         foods.add(food);
                     }
@@ -85,6 +91,7 @@ public class Main {
         System.out.println("Successfully retrieved nutrition for "
                 + foods.size() + " foods.");
 
+        // Ask for requirements after retrieving the available food options.
         System.out.println("\nEnter your food requirements.");
 
         System.out.print("Maximum calories: ");
@@ -98,6 +105,7 @@ public class Main {
 
         int matches = 0;
 
+        // A food must satisfy both requirements to appear in the results.
         for (FoodItem food : foods) {
 
             if (food.getCalories() <= maxCalories

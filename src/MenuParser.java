@@ -1,4 +1,3 @@
-
 import java.util.ArrayList;
 
 import com.google.gson.JsonArray;
@@ -12,11 +11,13 @@ public class MenuParser {
 
         ArrayList<MenuItemData> menuItems = new ArrayList<>();
 
+        // Convert Purdue's JSON response into an object that Java can access.
         JsonObject menu =
                 JsonParser.parseString(menuJson).getAsJsonObject();
 
         JsonArray meals = menu.getAsJsonArray("Meals");
 
+        // Purdue organizes menu items by meal, station, and individual item.
         for (JsonElement mealElement : meals) {
 
             JsonObject meal = mealElement.getAsJsonObject();
@@ -34,9 +35,11 @@ public class MenuParser {
                     String name = item.get("Name").getAsString();
                     String id = item.get("ID").getAsString();
 
+                    // This field indicates whether Purdue has nutrition data for the item.
                     boolean nutritionReady =
                             item.get("NutritionReady").getAsBoolean();
 
+                    // Store the information needed to retrieve each item's nutrition.
                     menuItems.add(new MenuItemData(
                             name, id, nutritionReady));
                 }
@@ -48,6 +51,7 @@ public class MenuParser {
 
     public static FoodItem parseNutrition(String nutritionJson) {
 
+        // Convert the individual food's nutrition response into a JSON object.
         JsonObject nutritionData =
                 JsonParser.parseString(nutritionJson).getAsJsonObject();
 
@@ -56,6 +60,7 @@ public class MenuParser {
         JsonArray nutrients =
                 nutritionData.getAsJsonArray("Nutrition");
 
+        // Start with -1 so missing nutrition values can be identified later.
         double calories = -1;
         double protein = -1;
 
@@ -65,6 +70,7 @@ public class MenuParser {
 
             String nutrientName = nutrient.get("Name").getAsString();
 
+            // Check that the calorie value exists before attempting to read it.
             if (nutrientName.equals("Calories")
                     && nutrient.has("Value")
                     && !nutrient.get("Value").isJsonNull()) {
@@ -72,6 +78,7 @@ public class MenuParser {
                 calories = nutrient.get("Value").getAsDouble();
             }
 
+            // Retrieve protein separately because it is another filtering requirement.
             if (nutrientName.equals("Protein")
                     && nutrient.has("Value")
                     && !nutrient.get("Value").isJsonNull()) {
@@ -80,6 +87,7 @@ public class MenuParser {
             }
         }
 
+        // Exclude foods that do not have both values needed by the filter.
         if (calories == -1 || protein == -1) {
             return null;
         }
@@ -87,6 +95,7 @@ public class MenuParser {
         return new FoodItem(name, calories, protein);
     }
 
+    // Holds the menu information needed before retrieving detailed nutrition data.
     public static class MenuItemData {
 
         private String name;
