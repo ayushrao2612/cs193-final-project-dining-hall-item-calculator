@@ -68,6 +68,10 @@ mvn exec:java
 Maven automatically downloads the required Gson dependency.
 
 
+## Video Submission
+
+https://www.youtube.com/watch?v=HdSO4cvzjPc
+
 ## Author
 
 **Ayush Rao**
