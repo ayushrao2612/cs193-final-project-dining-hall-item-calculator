@@ -12,7 +12,7 @@ public class Main {
         System.out.println("   PURDUE DINING FOOD FILTER");
         System.out.println("================================");
 
-        // Let users choose a dining hall instead of always using Earhart.
+        // Let users choose a dining hall
         System.out.println("\nSELECT A DINING HALL");
         System.out.println("====================");
         System.out.println("1. Earhart");
@@ -112,10 +112,8 @@ public class Main {
                     && food.getProtein() >= minProtein) {
 
                 System.out.println("\n" + food.getName());
-                System.out.println("Calories: "
-                        + food.getCalories());
-                System.out.println("Protein: "
-                        + food.getProtein() + "g");
+                System.out.println("Calories: " + food.getCalories());
+                System.out.println("Protein: " + food.getProtein() + "g");
 
                 matches++;
             }
@@ -124,8 +122,7 @@ public class Main {
         if (matches == 0) {
             System.out.println("\nNo foods matched your requirements.");
         } else {
-            System.out.println("\nFound " + matches
-                    + " matching foods.");
+            System.out.println("\nFound " + matches + " matching foods.");
         }
 
         scanner.close();
