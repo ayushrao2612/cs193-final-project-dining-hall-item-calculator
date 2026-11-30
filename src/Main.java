@@ -13,13 +13,43 @@ public class Main {
         System.out.println("   PURDUE DINING FOOD FILTER");
         System.out.println("================================");
 
-        System.out.println("\nFetching Purdue dining menu...");
+        System.out.println("\nSELECT A DINING HALL");
+        System.out.println("====================");
+        System.out.println("1. Earhart");
+        System.out.println("2. Ford");
+        System.out.println("3. Hillenbrand");
+        System.out.println("4. Wiley");
+        System.out.println("5. Windsor");
+
+        System.out.print("\nEnter your choice (1-5): ");
+        int choice = scanner.nextInt();
+
+        String location;
+
+        if (choice == 1) {
+            location = "Earhart";
+        } else if (choice == 2) {
+            location = "Ford";
+        } else if (choice == 3) {
+            location = "Hillenbrand";
+        } else if (choice == 4) {
+            location = "Wiley";
+        } else if (choice == 5) {
+            location = "Windsor";
+        } else {
+            System.out.println("Invalid dining hall selection.");
+            scanner.close();
+            return;
+        }
+
+        System.out.println("\nFetching " + location + " dining menu...");
 
         String menuJson = MenuFetcher.fetchMenu(
-                "Earhart", LocalDate.now());
+                location, LocalDate.now());
 
         if (menuJson == null) {
             System.out.println("Could not retrieve dining menu.");
+            scanner.close();
             return;
         }
 
