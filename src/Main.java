@@ -6,123 +6,150 @@ public class Main {
 
     public static void main(String[] args) {
 
+        //create a scanner to read user input
         Scanner scanner = new Scanner(System.in);
 
-        System.out.println("================================");
-        System.out.println("   PURDUE DINING FOOD FILTER");
-        System.out.println("================================");
+        // Display the welcome message and dining hall options
+        System.out.println("==================================");
+        System.out.println(" Purdue Dining Hall Food Finder");
+        System.out.println("==================================");
 
-        // Let users choose a dining hall
-        System.out.println("\nSELECT A DINING HALL");
-        System.out.println("====================");
+        System.out.println("Select a dining hall:");
         System.out.println("1. Earhart");
         System.out.println("2. Ford");
         System.out.println("3. Hillenbrand");
         System.out.println("4. Wiley");
         System.out.println("5. Windsor");
 
-        System.out.print("\nEnter your choice (1-5): ");
-        int choice = scanner.nextInt();
+        System.out.print("Enter your choice: ");
+
+        int choice;
+
+        //user response
+        try {
+            choice = Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid choice.");
+            scanner.close();
+            return;
+        }
 
         String location;
 
-        // Convert the user's numerical selection into the API location name.
-        if (choice == 1) {
-            location = "Earhart";
-        } else if (choice == 2) {
-            location = "Ford";
-        } else if (choice == 3) {
-            location = "Hillenbrand";
-        } else if (choice == 4) {
-            location = "Wiley";
-        } else if (choice == 5) {
-            location = "Windsor";
-        } else {
-            // Stop before making an API request if the selection is invalid.
-            System.out.println("Invalid dining hall selection.");
+        switch (choice) {
+            case 1:
+                location = "Earhart";
+                break;
+            case 2:
+                location = "Ford";
+                break;
+            case 3:
+                location = "Hillenbrand";
+                break;
+            case 4:
+                location = "Wiley";
+                break;
+            case 5:
+                location = "Windsor";
+                break;
+            default:
+                System.out.println("Invalid dining hall selection.");
+                scanner.close();
+                return;
+        }
+
+        System.out.print("Enter your maximum calories: ");
+
+        double maxCalories;
+
+        try {
+            maxCalories = Double.parseDouble(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
             scanner.close();
             return;
         }
 
-        System.out.println("\nFetching " + location + " dining menu...");
+        System.out.print("Enter your minimum protein (grams): ");
 
-        // Use today's date so the application retrieves the current menu.
-        String menuJson = MenuFetcher.fetchMenu(
-                location, LocalDate.now());
+        double minProtein;
+
+        try {
+            minProtein = Double.parseDouble(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
+            scanner.close();
+            return;
+        }
+
+        System.out.println();
+        System.out.println("Fetching menu for " + location + "...");
+
+        // Fetch the menu for the selected dining hall and date
+        String menuJson = MenuFetcher.fetchMenu(location, LocalDate.now());
 
         if (menuJson == null) {
-            System.out.println("Could not retrieve dining menu.");
+            System.out.println("Could not retrieve the dining hall menu.");
+            scanner.close();
+            return;
+        }
+        // Parse the menu JSON to extract menu items
+        ArrayList<MenuParser.MenuItemData> menuItems = MenuParser.parseMenu(menuJson);
+
+        if (menuItems.isEmpty()) {
+            System.out.println("No menu items were found.");
             scanner.close();
             return;
         }
 
-        // Convert the menu response into individual menu item objects.
-        ArrayList<MenuParser.MenuItemData> menuItems =
-                MenuParser.parseMenu(menuJson);
+        System.out.println("Found " + menuItems.size() + " menu items.");
+        System.out.println("Checking nutrition information...");
 
-        ArrayList<FoodItem> foods = new ArrayList<>();
+        // Filter the menu items based on user-defined nutrition criteria
+        ArrayList<FoodItem> matchingFoods = new ArrayList<>();
 
-        System.out.println("Found " + menuItems.size()
-                + " menu items.");
+        for (MenuParser.MenuItemData menuItem : menuItems) {
 
-        System.out.println("\nRetrieving nutrition information...");
-
-        // Only request nutrition data for items that have it available.
-        for (MenuParser.MenuItemData item : menuItems) {
-
-            if (item.isNutritionReady()) {
-
-                String nutritionJson =
-                        MenuFetcher.fetchNutrition(item.getId());
-
-                if (nutritionJson != null) {
-
-                    FoodItem food =
-                            MenuParser.parseNutrition(nutritionJson);
-
-                    // Exclude items when their required nutrition values are missing.
-                    if (food != null) {
-                        foods.add(food);
-                    }
-                }
+            if (!menuItem.isNutritionReady()) {
+                continue;
             }
-        }
 
-        System.out.println("Successfully retrieved nutrition for "
-                + foods.size() + " foods.");
+            String nutritionJson = MenuFetcher.fetchNutrition(menuItem.getId());
 
-        // Ask for requirements after retrieving the available food options.
-        System.out.println("\nEnter your food requirements.");
+            if (nutritionJson == null) {
+                continue;
+            }
 
-        System.out.print("Maximum calories: ");
-        double maxCalories = scanner.nextDouble();
+            FoodItem food = MenuParser.parseNutrition(nutritionJson, menuItem.getName());
 
-        System.out.print("Minimum protein (grams): ");
-        double minProtein = scanner.nextDouble();
-
-        System.out.println("\nFOODS MATCHING YOUR REQUIREMENTS");
-        System.out.println("================================");
-
-        int matches = 0;
-
-        // A food must satisfy both requirements to appear in the results.
-        for (FoodItem food : foods) {
+            if (food == null) {
+                continue;
+            }
 
             if (food.getCalories() <= maxCalories
-                    && food.getProtein() >= minProtein) {
-
-                System.out.println("\n" + food.getName());
-                System.out.println("Calories: " + food.getCalories());
-                System.out.println("Protein: " + food.getProtein() + "g");
-
-                matches++;
+                && food.getProtein() >= minProtein) {
+                matchingFoods.add(food);
             }
         }
 
-        if (matches == 0) {
-            System.out.println("\nNo foods matched your requirements.");
+        // Display the matching foods to the user
+        System.out.println();
+        System.out.println("==================================");
+        System.out.println(" Matching Foods at " + location);
+        System.out.println("==================================");
+
+        if (matchingFoods.isEmpty()) {
+            System.out.println("No foods matched your nutrition filters.");
         } else {
-            System.out.println("\nFound " + matches + " matching foods.");
+            for (FoodItem food : matchingFoods) {
+                System.out.println();
+                System.out.println("Food: " + food.getName());
+                System.out.println("Calories: " + food.getCalories());
+                System.out.println("Protein: " + food.getProtein() + "g");
+            }
+
+            System.out.println();
+            System.out.println("Total matching foods: " + matchingFoods.size());
         }
 
         scanner.close();

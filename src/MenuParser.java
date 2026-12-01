@@ -9,98 +9,111 @@ public class MenuParser {
 
     public static ArrayList<MenuItemData> parseMenu(String menuJson) {
 
+        // Create an ArrayList to hold the parsed menu items
         ArrayList<MenuItemData> menuItems = new ArrayList<>();
 
-        // Convert Purdue's JSON response into an object that Java can access.
-        JsonObject menu =
-                JsonParser.parseString(menuJson).getAsJsonObject();
+        try {
+            // Parse the JSON string into a JsonObject
+            JsonObject root = JsonParser.parseString(menuJson).getAsJsonObject();
+            // Get the "Meals" array from the root object
+            JsonArray meals = root.getAsJsonArray("Meals");
 
-        JsonArray meals = menu.getAsJsonArray("Meals");
 
-        // Purdue organizes menu items by meal, station, and individual item.
-        for (JsonElement mealElement : meals) {
+            // Iterate through each meal in the "Meals" array
+            for (JsonElement mealElement : meals) {
 
-            JsonObject meal = mealElement.getAsJsonObject();
-            JsonArray stations = meal.getAsJsonArray("Stations");
+                JsonObject meal = mealElement.getAsJsonObject();
+                JsonArray stations = meal.getAsJsonArray("Stations");
 
-            for (JsonElement stationElement : stations) {
+                // Iterate through each station in the "Stations" array
+                for (JsonElement stationElement : stations) {
 
-                JsonObject station = stationElement.getAsJsonObject();
-                JsonArray items = station.getAsJsonArray("Items");
+                    JsonObject station = stationElement.getAsJsonObject();
+                    JsonArray items = station.getAsJsonArray("Items");
 
-                for (JsonElement itemElement : items) {
+                    // Iterate through each item in the "Items" array
+                    for (JsonElement itemElement : items) {
 
-                    JsonObject item = itemElement.getAsJsonObject();
+                        // Get the item object and extract its properties
+                        JsonObject item = itemElement.getAsJsonObject();
 
-                    String name = item.get("Name").getAsString();
-                    String id = item.get("ID").getAsString();
+                        String name = item.get("Name").getAsString();
+                        String id = item.get("ID").getAsString();
 
-                    // This field indicates whether Purdue has nutrition data for the item.
-                    boolean nutritionReady =
-                            item.get("NutritionReady").getAsBoolean();
+                        // Check if the item has nutrition information available
+                        boolean nutritionReady = item.get("NutritionReady").getAsBoolean();
 
-                    // Store the information needed to retrieve each item's nutrition.
-                    menuItems.add(new MenuItemData(
-                            name, id, nutritionReady));
+                        menuItems.add(new MenuItemData(name, id, nutritionReady));
+                    }
                 }
             }
+
+        } catch (Exception e) {
+            System.out.println("Error parsing menu: " + e.getMessage());
         }
 
         return menuItems;
     }
 
-    public static FoodItem parseNutrition(String nutritionJson) {
+    public static FoodItem parseNutrition(String nutritionJson, String name) {
 
-        // Convert the individual food's nutrition response into a JSON object.
-        JsonObject nutritionData =
-                JsonParser.parseString(nutritionJson).getAsJsonObject();
+        try {
 
-        String name = nutritionData.get("Name").getAsString();
+            // Parse the nutrition JSON to extract calories and protein information
+            JsonObject root = JsonParser.parseString(nutritionJson).getAsJsonObject();
 
-        JsonArray nutrients =
-                nutritionData.getAsJsonArray("Nutrition");
+            // Get the "Nutrition" array from the root object
+            JsonArray nutrition = root.getAsJsonArray("Nutrition");
 
-        // Start with -1 so missing nutrition values can be identified later.
-        double calories = -1;
-        double protein = -1;
+            // Initialize variables to hold calories and protein values
+            double calories = -1;
+            double protein = -1;
 
-        for (JsonElement nutrientElement : nutrients) {
+            // Iterate through each nutrient in the "Nutrition" array
+            for (JsonElement nutritionElement : nutrition) {
 
-            JsonObject nutrient = nutrientElement.getAsJsonObject();
+                JsonObject nutrient = nutritionElement.getAsJsonObject();
 
-            String nutrientName = nutrient.get("Name").getAsString();
+                // Check if the nutrient has valid "Name" and "Value" properties
+                if (nutrient.get("Name") == null
+                    || nutrient.get("Value") == null
+                    || nutrient.get("Value").isJsonNull()) {
+                    continue;
+                    }
 
-            // Check that the calorie value exists before attempting to read it.
-            if (nutrientName.equals("Calories")
-                    && nutrient.has("Value")
-                    && !nutrient.get("Value").isJsonNull()) {
+                // Extract the nutrient name and value
+                String nutrientName = nutrient.get("Name").getAsString();
+                double value = nutrient.get("Value").getAsDouble();
 
-                calories = nutrient.get("Value").getAsDouble();
+                if (nutrientName.equalsIgnoreCase("Calories")) {
+                    calories = value;
+                }
+
+                if (nutrientName.equalsIgnoreCase("Protein")) {
+                    protein = value;
+                }
             }
 
-            // Retrieve protein separately because it is another filtering requirement.
-            if (nutrientName.equals("Protein")
-                    && nutrient.has("Value")
-                    && !nutrient.get("Value").isJsonNull()) {
-
-                protein = nutrient.get("Value").getAsDouble();
+            if (calories < 0 || protein < 0) {
+                return null;
             }
-        }
 
-        // Exclude foods that do not have both values needed by the filter.
-        if (calories == -1 || protein == -1) {
+            return new FoodItem(name, calories, protein);
+
+        } catch (Exception e) {
+            System.out.println(
+                    "Error parsing nutrition for " + name
+                            + ": " + e.getMessage());
             return null;
         }
-
-        return new FoodItem(name, calories, protein);
     }
 
-    // Holds the menu information needed before retrieving detailed nutrition data.
+    // Inner class to hold menu item data
     public static class MenuItemData {
 
-        private String name;
-        private String id;
-        private boolean nutritionReady;
+        private final String name;
+        private final String id;
+        private final boolean nutritionReady;
 
         public MenuItemData(String name, String id, boolean nutritionReady) {
             this.name = name;

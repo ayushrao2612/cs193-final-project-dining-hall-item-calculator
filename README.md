@@ -18,7 +18,7 @@ This application simplifies that process by retrieving current dining hall menus
 
 ## Tech Stack
 
-- **Language:** Java 21
+- **Language:** Java
 - **HTTP Requests:** Java HttpClient
 - **JSON Parsing:** Google Gson
 - **Build and Dependency Management:** Apache Maven

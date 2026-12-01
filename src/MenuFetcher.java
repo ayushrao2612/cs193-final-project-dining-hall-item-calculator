@@ -1,94 +1,90 @@
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.LocalDate;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 
 public class MenuFetcher {
 
-    // Separate endpoints are used for menus and individual food nutrition data.
-    private static final String API_URL =
-            "https://api.hfs.purdue.edu/menus/v2/locations";
+    // Base URL for the Purdue Dining Hall API
+    private static final String API_URL = "https://api.hfs.purdue.edu/menus/v2/locations";
+    // Base URL for the Purdue Dining Hall Nutrition API
+    private static final String NUTRITION_API_URL = "https://api.hfs.purdue.edu/menus/v2/items/";
+    // HttpClient instance for making HTTP requests
+    private static final HttpClient client = HttpClient.newHttpClient();
 
-    private static final String NUTRITION_API_URL =
-            "https://api.hfs.purdue.edu/menus/v2/items/";
-
-    // Reuse one HTTP client for all requests instead of creating a new one each time.
-    private static final HttpClient CLIENT =
-            HttpClient.newHttpClient();
-
+    // Fetches the menu for a specific dining hall and date
     public static String fetchMenu(String location, LocalDate date) {
 
-        // Encode the location so names with spaces work correctly in the API URL.
-        String encodedLocation = URLEncoder.encode(
-                location, StandardCharsets.UTF_8
-        ).replace("+", "%20");
-
-        String url = API_URL + "/" + encodedLocation + "/" + date;
-
-        // Request the menu as JSON because the parser processes JSON responses.
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-
         try {
-            HttpResponse<String> response = CLIENT.send(
-                    request,
-                    HttpResponse.BodyHandlers.ofString()
-            );
+            // Encode the location to ensure it is URL-safe
+            String encodedLocation = URLEncoder.encode(location, StandardCharsets.UTF_8).replace("+", "%20");
 
-            // Only return the response body when Purdue's API request succeeds.
-            if (response.statusCode() != 200) {
-                System.out.println("Failed to retrieve menu.");
-                System.out.println("Status code: "
-                        + response.statusCode());
+            String url = API_URL + "/" + encodedLocation + "/" + date;
+
+            // Create an HTTP GET request to fetch the menu
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+
+            // Send the request and get the response
+            HttpResponse<String> response = client.send(
+                    request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return response.body();
+            } else {
+                System.out.println(
+                        "Menu request failed. Status: "
+                                + response.statusCode());
                 return null;
             }
 
-            return response.body();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Menu request was interrupted.");
+            return null;
 
         } catch (Exception e) {
-            // Return null so Main can stop processing when the API is unavailable.
-            System.out.println("Could not connect to Purdue.");
-            System.out.println("Error: " + e.getMessage());
+            System.out.println("Error retrieving menu: " + e.getMessage());
             return null;
         }
     }
 
     public static String fetchNutrition(String itemId) {
 
-        // Each menu item's ID identifies its individual nutrition endpoint.
-        String url = NUTRITION_API_URL + itemId;
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-
         try {
-            HttpResponse<String> response = CLIENT.send(
-                    request,
-                    HttpResponse.BodyHandlers.ofString()
-            );
+            // Encode the item ID to ensure it is URL-safe
+            String encodedItemId = URLEncoder.encode(itemId, StandardCharsets.UTF_8).replace("+", "%20");
+            String url = NUTRITION_API_URL + encodedItemId;
 
-            // Skip nutrition data when the API does not return a successful response.
-            if (response.statusCode() != 200) {
-                System.out.println("Failed to retrieve nutrition.");
-                System.out.println("Status code: "
-                        + response.statusCode());
+            // Create an HTTP GET request to fetch the nutrition information
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+            // Send the request and get the response
+            HttpResponse<String> response = client.send(
+                    request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() == 200) {
+                return response.body();
+            } else {
                 return null;
             }
 
-            return response.body();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
 
         } catch (Exception e) {
-            System.out.println("Could not retrieve nutrition.");
-            System.out.println("Error: " + e.getMessage());
+            System.out.println(
+                    "Error retrieving nutrition: " + e.getMessage());
             return null;
         }
     }
