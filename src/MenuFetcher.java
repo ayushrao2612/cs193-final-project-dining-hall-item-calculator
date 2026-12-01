@@ -32,8 +32,7 @@ public class MenuFetcher {
                     .build();
 
             // Send the request and get the response
-            HttpResponse<String> response = client.send(
-                    request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() == 200) {
                 return response.body();
@@ -69,8 +68,7 @@ public class MenuFetcher {
                     .GET()
                     .build();
             // Send the request and get the response
-            HttpResponse<String> response = client.send(
-                    request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() == 200) {
                 return response.body();

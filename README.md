@@ -37,7 +37,7 @@ This application simplifies that process by retrieving current dining hall menus
 
 ### Requirements
 
-- Java Development Kit (JDK) 21 or newer
+- Java
 - Apache Maven
 
 ### Running the Application
@@ -70,7 +70,7 @@ Maven automatically downloads the required Gson dependency.
 
 ## Video Submission
 
-https://www.youtube.com/watch?v=HdSO4cvzjPc
+https://www.youtube.com/watch?v=vFjZD4NJDXU 
 
 ## Author
 

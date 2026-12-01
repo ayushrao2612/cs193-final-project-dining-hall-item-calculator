@@ -10,9 +10,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         // Display the welcome message and dining hall options
-        System.out.println("==================================");
-        System.out.println(" Purdue Dining Hall Food Finder");
-        System.out.println("==================================");
+        System.out.println(" Purdue Dining Hall Food Finder:");
 
         System.out.println("Select a dining hall:");
         System.out.println("1. Earhart");
@@ -134,9 +132,7 @@ public class Main {
 
         // Display the matching foods to the user
         System.out.println();
-        System.out.println("==================================");
-        System.out.println(" Matching Foods at " + location);
-        System.out.println("==================================");
+        System.out.println(" Matching Foods at " + location + ":");
 
         if (matchingFoods.isEmpty()) {
             System.out.println("No foods matched your nutrition filters.");
